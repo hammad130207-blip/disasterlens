@@ -63,6 +63,13 @@ vercel dev
 ```
 Create a local `.env` (copy `.env.example`) with `GEMINI_API_KEY` for local runs. Opening `index.html` directly will not work for analysis because `/api/ai` needs the Vercel dev server.
 
+### 4. Run tests
+```
+node --check api/ai.js script.js tests/test.js
+node tests/test.js
+```
+Runs the zero-dependency unit test suite for `/api/ai` validation/error handling and frontend coordinate, CSV, escaping, and priority-scoring helpers.
+
 ### 4. Deploy to Vercel
 1. Push the folder to a GitHub repo (`.env` is git-ignored).
 2. vercel.com > Add New Project > import the repo. Framework preset: **Other**. No build command.

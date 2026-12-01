@@ -124,6 +124,13 @@ function parseJsonLoose(text) {
   return null;
 }
 
+/** Parse a Gemini text response into a plain JSON object, or return null. */
+function parseJsonObject(text) {
+  const parsed = parseJsonLoose(text);
+  const obj = Array.isArray(parsed) ? parsed[0] : parsed;
+  return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : null;
+}
+
 // ---------- prompts ----------
 const ASSESS_PROMPT = [
   'You are a disaster-imagery analyst supporting emergency responders. Look ONLY at the attached image.',
@@ -234,9 +241,8 @@ async function handleAssess(body, res, apiKey) {
   const g = await runGemini([{ text }, { inline_data: { mime_type: img.mimeType, data: img.data } }], apiKey);
   if (!g.ok) return fail(res, statusForCode(g.code), g.code, g.message);
 
-  const parsed = parseJsonLoose(g.text);
-  const obj = Array.isArray(parsed) ? parsed[0] : parsed;
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return fail(res, 502, 'bad_json', 'Gemini returned an answer that could not be read. Please try again.');
+  const obj = parseJsonObject(g.text);
+  if (!obj) return fail(res, 502, 'bad_json', 'Gemini returned an answer that could not be read. Please try again.');
   return res.status(200).json({ ok: true, model: g.model, result: normalizeAssessment(obj) });
 }
 
@@ -269,14 +275,15 @@ async function handleBriefing(body, res, apiKey) {
   const g = await runGemini([{ text }], apiKey);
   if (!g.ok) return fail(res, statusForCode(g.code), g.code, g.message);
 
-  const parsed = parseJsonLoose(g.text);
-  const obj = Array.isArray(parsed) ? parsed[0] : parsed;
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return fail(res, 502, 'bad_json', 'Gemini returned an answer that could not be read. Please try again.');
+  const obj = parseJsonObject(g.text);
+  if (!obj) return fail(res, 502, 'bad_json', 'Gemini returned an answer that could not be read. Please try again.');
   return res.status(200).json({ ok: true, model: g.model, result: normalizeBriefing(obj) });
 }
 
 // ---------- entry point ----------
 module.exports = async function handler(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (req.method === 'GET') {

@@ -194,7 +194,7 @@ function renderDashboard() {
 
   list.innerHTML = incidents.map((i) => {
     const lvl = String(i.priority_level || 'Low');
-    return '<button type="button" class="incident' + (String(i.id) === String(selectedId) ? ' active' : '') + '" data-id="' + esc(i.id) + '">' +
+    return '<button type="button" class="incident' + (String(i.id) === String(selectedId) ? ' active' : '') + '" aria-pressed="' + (String(i.id) === String(selectedId) ? 'true' : 'false') + '" data-id="' + esc(i.id) + '">' +
       '<div class="incident-top"><span class="incident-title">' + esc(i.title) + '</span>' +
       '<span class="chip ' + esc(lvl.toLowerCase()) + '">' + esc(lvl) + ' priority</span></div>' +
       '<div class="incident-meta"><span class="chip">' + esc(i.disaster_type) + '</span>' +

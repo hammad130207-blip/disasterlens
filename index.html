@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="topbar">
     <div class="wrap topbar-inner">
       <div class="brand">
@@ -24,8 +25,8 @@
     </div>
   </header>
 
-  <main class="wrap">
-    <div id="configBanner" class="banner banner-warn" hidden></div>
+  <main id="main" class="wrap" tabindex="-1">
+    <div id="configBanner" class="banner banner-warn" role="status" aria-live="polite" hidden></div>
 
     <!-- Stats -->
     <section class="stats" aria-label="Summary">
@@ -56,14 +57,14 @@
           <div class="row">
             <label class="field">
               <span>Latitude (operator-entered)</span>
-              <input type="text" id="latInput" inputmode="decimal" placeholder="e.g. 13.0827">
+              <input type="text" id="latInput" inputmode="decimal" placeholder="e.g. 13.0827" aria-describedby="coordHint">
             </label>
             <label class="field">
               <span>Longitude (operator-entered)</span>
-              <input type="text" id="lngInput" inputmode="decimal" placeholder="e.g. 80.2707">
+              <input type="text" id="lngInput" inputmode="decimal" placeholder="e.g. 80.2707" aria-describedby="coordHint">
             </label>
           </div>
-          <p class="hint">Coordinates are typed in by you. They are <strong>not</strong> derived by AI from the image.</p>
+          <p id="coordHint" class="hint">Coordinates are typed in by you. They are <strong>not</strong> derived by AI from the image.</p>
 
           <label class="field">
             <span>Incident note (optional, unverified)</span>
@@ -88,7 +89,7 @@
       <section class="card" id="resultCard" aria-live="polite">
         <h2>2. AI assessment</h2>
         <div id="resultEmpty" class="empty">Upload an image and press <em>Analyse with Gemini</em>. The result appears here.</div>
-        <div id="resultLoading" class="loading" hidden><span class="spinner"></span> Gemini is analysing the image&hellip;</div>
+        <div id="resultLoading" class="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span> Gemini is analysing the image&hellip;</div>
         <div id="resultBody" hidden>
           <div class="result-head">
             <span id="resType" class="chip"></span>
@@ -126,13 +127,13 @@
     </div>
 
     <!-- Briefing -->
-    <section class="card" id="briefingCard">
+    <section class="card" id="briefingCard" aria-live="polite">
       <div class="card-head">
         <h2>3. AI response briefing</h2>
         <button type="button" id="briefingBtn" class="btn btn-secondary">Generate briefing with Gemini</button>
       </div>
       <p class="hint">Gemini reads the incident records below (sample and saved) and suggests an order of attention. It only uses the data shown here; it does not know real roads, hospitals or resources.</p>
-      <div id="briefingLoading" class="loading" hidden><span class="spinner"></span> Gemini is preparing the briefing&hellip;</div>
+      <div id="briefingLoading" class="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span> Gemini is preparing the briefing&hellip;</div>
       <div id="briefingError" class="banner banner-error" role="alert" hidden></div>
       <div id="briefingBody" hidden>
         <h3 id="brHeadline"></h3>
@@ -156,12 +157,12 @@
           <button type="button" id="geojsonBtn" class="btn btn-secondary">Export GeoJSON</button>
         </div>
       </div>
-      <div id="listLoading" class="loading" hidden><span class="spinner"></span> Loading incidents&hellip;</div>
+      <div id="listLoading" class="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span> Loading incidents&hellip;</div>
       <div id="listError" class="banner banner-error" role="alert" hidden></div>
       <div id="listEmpty" class="empty" hidden>No incidents yet. Analyse an image and save it.</div>
 
       <div class="dash-grid">
-        <div id="incidentList" class="incident-list"></div>
+        <div id="incidentList" class="incident-list" aria-label="Recent incidents"></div>
         <aside class="map-panel">
           <h3>Location (Google Maps)</h3>
           <div id="mapEmpty" class="empty">Select an incident to see its operator-entered location.</div>

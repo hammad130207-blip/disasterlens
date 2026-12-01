@@ -2,13 +2,13 @@
   --bg: #f5f7fa;
   --card: #ffffff;
   --text: #1c2430;
-  --muted: #5d6b7c;
+  --muted: #475569;
   --line: #e1e6ed;
   --primary: #1a73e8;
   --primary-dark: #1558b8;
   --high: #c62828;
   --high-bg: #fdeaea;
-  --med: #b26a00;
+  --med: #8a4f00;
   --med-bg: #fff3dc;
   --low: #1b7a3d;
   --low-bg: #e6f5eb;
@@ -17,6 +17,8 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.skip-link { position: absolute; left: -9999px; top: 8px; background: var(--primary); color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; z-index: 100; text-decoration: none; }
+.skip-link:focus { left: 16px; }
 
 body {
   margin: 0;
