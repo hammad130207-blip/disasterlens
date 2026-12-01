@@ -209,7 +209,11 @@ function renderDashboard() {
 function selectIncident(id) {
   selectedId = id;
   const inc = incidents.find((i) => String(i.id) === String(id));
-  renderDashboard();
+  for (const el of $('incidentList').querySelectorAll('.incident')) {
+    const active = el.getAttribute('data-id') === String(id);
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
   if (!inc) return;
   const lat = Number(inc.latitude);
   const lng = Number(inc.longitude);

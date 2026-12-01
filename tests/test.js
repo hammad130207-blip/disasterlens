@@ -61,6 +61,65 @@ async function testApi() {
     await handler({ method: 'POST', body: { action: 'briefing', incidents: [] } }, res);
     assert.strictEqual(res.statusCode, 400);
     assert.strictEqual(res.body.error.code, 'bad_request');
+
+    // Mocked Gemini: model_not_found fallback -> 200, rate_limit -> 429, blocked -> 422, bad_json -> 502
+    const origFetch = global.fetch;
+    try {
+      let calls = 0;
+      global.fetch = async () => {
+        calls++;
+        if (calls === 1) return { ok: false, status: 404, json: async () => ({ error: { message: 'model not found' } }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [{
+              content: {
+                parts: [{
+                  text: JSON.stringify({
+                    disaster_type: 'flood',
+                    summary: 'Flooded street.',
+                    severity: 'high',
+                    confidence: 1.5,
+                    counts: { people: -2, buildings: 10, vehicles: 1 },
+                    visible_damage: ['Road flooded'],
+                    access_issues: ['Main road blocked'],
+                    recommendations: [{ action: 'Deploy boats', reason: 'Water blocks road' }],
+                    limitations: 'Depth unknown.',
+                  }),
+                }],
+              },
+            }],
+          }),
+        };
+      };
+      res = mockRes();
+      await handler({ method: 'POST', body: { action: 'assess', image: { mimeType: 'image/jpeg', data: 'A'.repeat(120) } } }, res);
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(res.body.model, 'gemini-3.7-flash');
+      assert.strictEqual(res.body.result.confidence, 1);
+      assert.strictEqual(res.body.result.counts.people, 0);
+
+      global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'quota' } }) });
+      res = mockRes();
+      await handler({ method: 'POST', body: { action: 'briefing', incidents: [{ title: 'T1', severity: 'high', people: 2, buildings: 1 }] } } }, res);
+      assert.strictEqual(res.statusCode, 429);
+      assert.strictEqual(res.body.error.code, 'rate_limit');
+
+      global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ promptFeedback: { blockReason: 'SAFETY' } }) });
+      res = mockRes();
+      await handler({ method: 'POST', body: { action: 'assess', image: { mimeType: 'image/jpeg', data: 'A'.repeat(120) } } }, res);
+      assert.strictEqual(res.statusCode, 422);
+      assert.strictEqual(res.body.error.code, 'blocked');
+
+      global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }) });
+      res = mockRes();
+      await handler({ method: 'POST', body: { action: 'assess', image: { mimeType: 'image/jpeg', data: 'A'.repeat(120) } } }, res);
+      assert.strictEqual(res.statusCode, 502);
+      assert.strictEqual(res.body.error.code, 'bad_json');
+    } finally {
+      global.fetch = origFetch;
+    }
   } finally {
     if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
     else delete process.env.GEMINI_API_KEY;
