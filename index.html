@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DisasterLens</title>
+  <meta name="description" content="Upload a disaster image, get a Gemini-powered assessment, and track incidents on a map.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">&#9678;</span>
+        <div>
+          <h1>DisasterLens</h1>
+          <p>AI-assisted disaster image assessment</p>
+        </div>
+      </div>
+      <span class="badge badge-google" title="Image analysis and briefings use Google Gemini">Powered by Google Gemini</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="configBanner" class="banner banner-warn" hidden></div>
+
+    <!-- Stats -->
+    <section class="stats" aria-label="Summary">
+      <div class="stat"><span class="stat-num" id="statTotal">0</span><span class="stat-label">Incidents</span></div>
+      <div class="stat"><span class="stat-num" id="statHigh">0</span><span class="stat-label">High priority</span></div>
+      <div class="stat"><span class="stat-num" id="statPeople">0</span><span class="stat-label">People visible</span></div>
+      <div class="stat"><span class="stat-num" id="statBuildings">0</span><span class="stat-label">Buildings affected</span></div>
+    </section>
+
+    <div class="grid">
+      <!-- Analyze -->
+      <section class="card" id="analyzeCard">
+        <h2>1. Analyse a disaster image</h2>
+        <form id="analyzeForm" novalidate>
+          <label class="field">
+            <span>Image (JPG, PNG or WebP, max 8 MB)</span>
+            <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <div id="previewBox" class="preview" hidden>
+            <img id="previewImg" alt="Preview of the selected image">
+          </div>
+
+          <label class="field">
+            <span>Incident title (optional)</span>
+            <input type="text" id="titleInput" maxlength="100" placeholder="e.g. Riverside flooding near bridge">
+          </label>
+
+          <div class="row">
+            <label class="field">
+              <span>Latitude (operator-entered)</span>
+              <input type="text" id="latInput" inputmode="decimal" placeholder="e.g. 13.0827">
+            </label>
+            <label class="field">
+              <span>Longitude (operator-entered)</span>
+              <input type="text" id="lngInput" inputmode="decimal" placeholder="e.g. 80.2707">
+            </label>
+          </div>
+          <p class="hint">Coordinates are typed in by you. They are <strong>not</strong> derived by AI from the image.</p>
+
+          <label class="field">
+            <span>Incident note (optional, unverified)</span>
+            <textarea id="noteInput" rows="3" maxlength="500" placeholder="e.g. Water level rising since morning, main road under water"></textarea>
+          </label>
+
+          <label class="check">
+            <input type="checkbox" id="accessInput">
+            <span>Access to this area is reported as disrupted (road, bridge or path blocked)</span>
+          </label>
+
+          <div id="formError" class="banner banner-error" role="alert" hidden></div>
+
+          <div class="actions">
+            <button type="submit" id="analyzeBtn" class="btn btn-primary">Analyse with Gemini</button>
+            <button type="button" id="resetBtn" class="btn btn-ghost">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Result -->
+      <section class="card" id="resultCard" aria-live="polite">
+        <h2>2. AI assessment</h2>
+        <div id="resultEmpty" class="empty">Upload an image and press <em>Analyse with Gemini</em>. The result appears here.</div>
+        <div id="resultLoading" class="loading" hidden><span class="spinner"></span> Gemini is analysing the image&hellip;</div>
+        <div id="resultBody" hidden>
+          <div class="result-head">
+            <span id="resType" class="chip"></span>
+            <span id="resSeverity" class="chip"></span>
+            <span id="resPriority" class="chip"></span>
+          </div>
+          <p id="resSummary" class="summary"></p>
+
+          <div class="counts">
+            <div><strong id="resPeople">0</strong><span>people visible</span></div>
+            <div><strong id="resBuildings">0</strong><span>buildings affected</span></div>
+            <div><strong id="resVehicles">0</strong><span>vehicles visible</span></div>
+            <div><strong id="resConfidence">0%</strong><span>AI confidence</span></div>
+          </div>
+          <p class="hint">Counts are conservative AI estimates of what is visible, not verified numbers.</p>
+
+          <h3>Visible damage</h3>
+          <ul id="resDamage" class="list"></ul>
+          <h3>Access issues seen</h3>
+          <ul id="resAccess" class="list"></ul>
+          <h3>Why this priority</h3>
+          <ul id="resReasons" class="list"></ul>
+          <h3>Recommended actions</h3>
+          <ol id="resRecs" class="list"></ol>
+          <p id="resLimits" class="hint"></p>
+          <p id="resModel" class="hint"></p>
+
+          <div id="saveError" class="banner banner-error" role="alert" hidden></div>
+          <div class="actions">
+            <button type="button" id="saveBtn" class="btn btn-primary">Save incident</button>
+          </div>
+        </div>
+        <div id="resultError" class="banner banner-error" role="alert" hidden></div>
+      </section>
+    </div>
+
+    <!-- Briefing -->
+    <section class="card" id="briefingCard">
+      <div class="card-head">
+        <h2>3. AI response briefing</h2>
+        <button type="button" id="briefingBtn" class="btn btn-secondary">Generate briefing with Gemini</button>
+      </div>
+      <p class="hint">Gemini reads the incident records below (sample and saved) and suggests an order of attention. It only uses the data shown here; it does not know real roads, hospitals or resources.</p>
+      <div id="briefingLoading" class="loading" hidden><span class="spinner"></span> Gemini is preparing the briefing&hellip;</div>
+      <div id="briefingError" class="banner banner-error" role="alert" hidden></div>
+      <div id="briefingBody" hidden>
+        <h3 id="brHeadline"></h3>
+        <p id="brOverview"></p>
+        <h3>Suggested order of attention</h3>
+        <ol id="brOrder" class="list"></ol>
+        <h3>Resource types to check locally</h3>
+        <ul id="brResources" class="list"></ul>
+        <h3>Data gaps</h3>
+        <ul id="brGaps" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section class="card" id="dashboardCard">
+      <div class="card-head">
+        <h2>4. Recent incidents</h2>
+        <div class="actions">
+          <button type="button" id="refreshBtn" class="btn btn-ghost">Refresh</button>
+          <button type="button" id="csvBtn" class="btn btn-secondary">Export CSV</button>
+          <button type="button" id="geojsonBtn" class="btn btn-secondary">Export GeoJSON</button>
+        </div>
+      </div>
+      <div id="listLoading" class="loading" hidden><span class="spinner"></span> Loading incidents&hellip;</div>
+      <div id="listError" class="banner banner-error" role="alert" hidden></div>
+      <div id="listEmpty" class="empty" hidden>No incidents yet. Analyse an image and save it.</div>
+
+      <div class="dash-grid">
+        <div id="incidentList" class="incident-list"></div>
+        <aside class="map-panel">
+          <h3>Location (Google Maps)</h3>
+          <div id="mapEmpty" class="empty">Select an incident to see its operator-entered location.</div>
+          <iframe id="mapFrame" title="Incident location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" hidden></iframe>
+          <a id="mapLink" class="btn btn-ghost" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps</a>
+          <p class="hint">Pins show operator-entered coordinates. Records marked SAMPLE are demo data.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Prototype for a hackathon. Not an official emergency system. Image analysis by Google Gemini; always verify with people on the ground.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
