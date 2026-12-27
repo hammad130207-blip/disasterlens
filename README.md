@@ -4,6 +4,13 @@ AI-assisted disaster image assessment. Upload a disaster photo, enter where it w
 
 > Built for the PromptWars x TechSpark hackathon (problem: *Agentic AI-Powered Disaster Assessment & Response System*). This is a **basic prototype**. See "Not implemented" below.
 
+## Live Demo & Screenshots
+
+- **Live Demo**: `https://your-app.vercel.app` *(replace with your deployed URL)*
+- **Screenshots**:
+  - `![Dashboard overview](docs/screenshot-dashboard.png)` *(add your screenshot)*
+  - `![AI assessment result](docs/screenshot-assessment.png)` *(add your screenshot)*
+
 ## What is actually implemented
 
 1. Dashboard with preloaded **sample/demo** incidents (flagged `SAMPLE`) and live stats.

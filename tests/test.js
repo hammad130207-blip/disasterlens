@@ -102,7 +102,7 @@ async function testApi() {
 
       global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'quota' } }) });
       res = mockRes();
-      await handler({ method: 'POST', body: { action: 'briefing', incidents: [{ title: 'T1', severity: 'high', people: 2, buildings: 1 }] } } }, res);
+      await handler({ method: 'POST', body: { action: 'briefing', incidents: [{ title: 'T1', severity: 'high', people: 2, buildings: 1 }] } }, res);
       assert.strictEqual(res.statusCode, 429);
       assert.strictEqual(res.body.error.code, 'rate_limit');
 
